@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ed">
+  <title>Relief List — review possible matches</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202b27;
+      --muted: #64716b;
+      --line: #dce2dc;
+      --paper: #fff;
+      --canvas: #f5f4ed;
+      --green: #245c45;
+      --green-dark: #194533;
+      --green-pale: #e9f2eb;
+      --amber: #805316;
+      --amber-pale: #fff4dc;
+      --red: #943d32;
+      --red-pale: #fff0ed;
+      --shadow: 0 12px 32px rgb(34 53 43 / 7%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    button, textarea, input { font: inherit; }
+    button { cursor: pointer; }
+    .page { width: min(1120px, calc(100% - 36px)); margin: 0 auto; padding: 38px 0 64px; }
+    .eyebrow { margin: 0 0 10px; color: var(--green); font-size: .75rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { max-width: 720px; margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.4rem, 6vw, 4.5rem); font-weight: 500; letter-spacing: -.045em; line-height: .99; }
+    .intro { max-width: 670px; margin: 18px 0 0; color: var(--muted); font-size: 1.08rem; line-height: 1.65; }
+    .privacy { display: inline-flex; gap: 8px; align-items: center; margin-top: 20px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 999px; background: rgb(255 255 255 / 55%); color: #435149; font-size: .82rem; }
+    .privacy span { color: var(--green); font-size: 1rem; }
+    .step-heading { display: flex; gap: 14px; align-items: center; margin: 42px 0 17px; }
+    .step-number { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 50%; background: var(--green); color: white; font-weight: 800; }
+    h2 { margin: 0; font-size: 1.2rem; letter-spacing: -.02em; }
+    .step-hint { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+    .source-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .source-card { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); box-shadow: var(--shadow); }
+    .source-card label { display: block; margin-bottom: 5px; font-size: .95rem; font-weight: 750; }
+    .source-card .sub { min-height: 36px; margin: 0 0 12px; color: var(--muted); font-size: .78rem; line-height: 1.45; }
+    .source-card textarea { width: 100%; min-height: 155px; resize: vertical; padding: 11px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; line-height: 1.55; }
+    textarea:focus, button:focus-visible, input:focus-visible { outline: 3px solid #8bb99c; outline-offset: 2px; }
+    .file-row { display: flex; gap: 8px; align-items: center; margin-top: 11px; }
+    .file-button, .secondary-button { display: inline-flex; min-height: 37px; align-items: center; justify-content: center; padding: 8px 11px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); font-size: .8rem; font-weight: 700; }
+    .file-button:hover, .secondary-button:hover { border-color: #9bab9f; background: #f8faf8; }
+    .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+    .file-name { overflow: hidden; color: var(--muted); font-size: .75rem; text-overflow: ellipsis; white-space: nowrap; }
+    .format-note { margin: 13px 0 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+    .action-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+    .primary-button { min-height: 45px; padding: 11px 18px; border: 0; border-radius: 8px; background: var(--green); color: white; font-weight: 750; }
+    .primary-button:hover { background: var(--green-dark); }
+    .status { min-height: 24px; color: var(--red); font-size: .87rem; }
+    .review-section { display: none; }
+    .review-section.visible { display: block; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+    .summary-card { padding: 15px 17px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+    .summary-number { display: block; color: var(--green); font-family: Georgia, serif; font-size: 2rem; line-height: 1; }
+    .summary-label { display: block; margin-top: 6px; color: var(--muted); font-size: .78rem; }
+    .notice { margin: 16px 0; padding: 14px 16px; border: 1px solid #eddaa9; border-radius: 9px; background: var(--amber-pale); color: #60491e; font-size: .88rem; line-height: 1.55; }
+    .notice strong { color: #4b3612; }
+    .review-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 19px 0 12px; }
+    .review-toolbar p { margin: 0; color: var(--muted); font-size: .86rem; }
+    .candidate-list { display: grid; gap: 13px; }
+    .candidate { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: white; box-shadow: var(--shadow); }
+    .candidate-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #edf0ec; }
+    .match-label { color: var(--amber); font-size: .79rem; font-weight: 800; }
+    .source-pair { color: var(--muted); font-size: .76rem; }
+    .record-pair { display: grid; grid-template-columns: 1fr 1fr; }
+    .record { min-width: 0; padding: 17px; }
+    .record + .record { border-left: 1px solid #edf0ec; }
+    .record-source { margin: 0 0 7px; color: var(--green); font-size: .7rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+    .record-name { margin: 0; font-size: 1.06rem; overflow-wrap: anywhere; }
+    .record-meta { margin: 8px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.55; overflow-wrap: anywhere; }
+    .evidence { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 16px 15px; }
+    .evidence span { padding: 6px 9px; border-radius: 999px; background: #f0f3ef; color: #405047; font-size: .75rem; }
+    .evidence .positive { background: var(--green-pale); color: var(--green-dark); }
+    .evidence .caution { background: var(--amber-pale); color: var(--amber); }
+    .candidate-actions { display: flex; flex-wrap: wrap; gap: 9px; padding: 13px 16px; border-top: 1px solid #edf0ec; background: #fbfcfa; }
+    .decision-button { min-height: 38px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); font-size: .82rem; font-weight: 750; }
+    .decision-button.same { border-color: #a9cbb2; background: var(--green-pale); color: var(--green-dark); }
+    .decision-button.different { border-color: #e5b6ae; background: var(--red-pale); color: var(--red); }
+    .decision-button:hover { filter: brightness(.97); }
+    .empty-state { padding: 22px; border: 1px dashed #b9c6bc; border-radius: 10px; background: rgb(255 255 255 / 55%); color: var(--muted); text-align: center; line-height: 1.6; }
+    .roster { margin-top: 32px; }
+    .roster h2 { margin-bottom: 8px; }
+    .roster-description { margin: 0 0 12px; color: var(--muted); font-size: .86rem; line-height: 1.5; }
+    .roster-list { display: grid; gap: 9px; }
+    .roster-group { padding: 13px 15px; border: 1px solid var(--line); border-radius: 9px; background: white; }
+    .roster-group strong { display: block; font-size: .88rem; }
+    .roster-members { margin: 5px 0 0; color: var(--muted); font-size: .81rem; line-height: 1.55; }
+    footer { margin-top: 38px; padding-top: 17px; border-top: 1px solid var(--line); color: var(--muted); font-size: .78rem; line-height: 1.55; }
+    @media (max-width: 760px) {
+      .page { width: min(100% - 24px, 600px); padding-top: 27px; }
+      .source-grid { grid-template-columns: 1fr; }
+      .source-card .sub { min-height: 0; }
+      .summary-grid { gap: 8px; }
+      .summary-card { padding: 12px; }
+      .record-pair { grid-template-columns: 1fr; }
+      .record + .record { border-top: 1px solid #edf0ec; border-left: 0; }
+    }
+    @media (max-width: 420px) {
+      .summary-number { font-size: 1.65rem; }
+      .summary-label { font-size: .7rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">A careful way to prepare a relief list</p>
+      <h1>One list.<br>Human decisions.</h1>
+      <p class="intro">Compare names from three sources, see why two records might belong to the same person, and decide each case yourself. A suggestion is never treated as a match until you confirm it.</p>
+      <div class="privacy"><span aria-hidden="true">●</span> Your lists stay in this browser. Nothing is uploaded.</div>
+    </header>
+
+    <section aria-labelledby="step1-title">
+      <div class="step-heading">
+        <span class="step-number" aria-hidden="true">1</span>
+        <div><h2 id="step1-title">Add the three lists</h2><p class="step-hint">Paste rows below or choose a CSV / text file for each source.</p></div>
+      </div>
+      <div class="source-grid">
+        <article class="source-card">
+          <label for="council">Union council register</label>
+          <p class="sub">Use the names and details as they appear in the register.</p>
+          <textarea id="council" aria-label="Union council register records" placeholder="Name, age, village, other details&#10;MD Abdul Karim, 45, Char para"></textarea>
+          <div class="file-row"><label class="file-button" for="file-council">Choose file</label><input class="file-input" id="file-council" type="file" accept=".csv,.tsv,.txt,text/plain,text/csv"><span class="file-name" id="label-council">No file chosen</span></div>
+        </article>
+        <article class="source-card">
+          <label for="survey">Our volunteer survey</label>
+          <p class="sub">Include useful notes such as household size, if available.</p>
+          <textarea id="survey" aria-label="Volunteer survey records" placeholder="Name, age, village, other details&#10;Abdul Korim Mia, 47, Char para, 5 members"></textarea>
+          <div class="file-row"><label class="file-button" for="file-survey">Choose file</label><input class="file-input" id="file-survey" type="file" accept=".csv,.tsv,.txt,text/plain,text/csv"><span class="file-name" id="label-survey">No file chosen</span></div>
+        </article>
+        <article class="source-card">
+          <label for="partner">Partner organisation</label>
+          <p class="sub">A different format is okay; include the location if you have it.</p>
+          <textarea id="partner" aria-label="Partner organisation records" placeholder="Name, village, other details&#10;A. Karim, Char Para, Wife Rahima"></textarea>
+          <div class="file-row"><label class="file-button" for="file-partner">Choose file</label><input class="file-input" id="file-partner" type="file" accept=".csv,.tsv,.txt,text/plain,text/csv"><span class="file-name" id="label-partner">No file chosen</span></div>
+        </article>
+      </div>
+      <p class="format-note"><strong>Easy format:</strong> one person per row, with the name first. Add age, village/address, and any notes in the next columns, separated by commas or tabs. A header row is optional. CSV files are supported.</p>
+      <div class="action-row">
+        <button class="primary-button" id="compare-button" type="button">Find possible matches</button>
+        <button class="secondary-button" id="sample-button" type="button">Try the example</button>
+        <button class="secondary-button" id="clear-button" type="button">Clear all</button>
+        <span class="status" id="input-status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section class="review-section" id="review-section" aria-labelledby="step2-title">
+      <div class="step-heading">
+        <span class="step-number" aria-hidden="true">2</span>
+        <div><h2 id="step2-title">Review possible matches</h2><p class="step-hint">Look at the evidence, then choose an answer or leave it undecided.</p></div>
+      </div>
+      <div class="summary-grid" id="summary-grid"></div>
+      <div class="notice"><strong>Why a pair is suggested:</strong> The tool looks for similar name spellings together with a similar location, a very similar name on its own, or a similar name and close ages. The name percentage is spelling similarity, not the chance that the people are the same. Age, location, and the original notes are shown so you can check the evidence. <strong>Please decide each case carefully.</strong> Similar names and villages do not prove two records are the same person. Local knowledge (such as a father's name) can help you decide, but this tool cannot know it unless it is in the lists. Unreviewed records stay separate.</div>
+      <div class="review-toolbar"><p id="candidate-count"></p><button class="secondary-button" id="download-button" type="button">Download reviewed list (CSV)</button></div>
+      <div class="candidate-list" id="candidate-list"></div>
+      <section class="roster" aria-labelledby="roster-title">
+        <h2 id="roster-title">Your reviewed list</h2>
+        <p class="roster-description">Only records you marked “Same person” are grouped. Records without a confirmed match remain separate; this is a review aid, not a final eligibility or distribution decision.</p>
+        <div class="roster-list" id="roster-list"></div>
+      </section>
+    </section>
+    <footer>For safety, use this page on a device you trust. Your information is only held in this open browser tab and is cleared when you close or refresh it. Download the reviewed CSV if you need to keep a copy, and store it securely.</footer>
+  </main>
+
+  <script>
+    (() => {
+      const sourceInfo = [
+        { id: "council", name: "Union council" },
+        { id: "survey", name: "Volunteer survey" },
+        { id: "partner", name: "Partner organisation" }
+      ];
+      const textAreas = Object.fromEntries(sourceInfo.map(source => [source.id, document.getElementById(source.id)]));
+      const fileLabels = Object.fromEntries(sourceInfo.map(source => [source.id, document.getElementById(`label-${source.id}`)]));
+      const decisions = new Map();
+      let records = [];
+      let candidates = [];
+      let nextRecordId = 1;
+
+      function parseDelimitedLine(line, delimiter) {
+        const cells = [];
+        let value = "";
+        let quoted = false;
+        for (let i = 0; i < line.length; i += 1) {
+          const char = line[i];
+          if (char === '"' && quoted && line[i + 1] === '"') {
+            value += '"';
+            i += 1;
+          } else if (char === '"') {
+            quoted = !quoted;
+          } else if (char === delimiter && !quoted) {
+            cells.push(value.trim());
+            value = "";
+          } else {
+            value += char;
+          }
+        }
+        cells.push(value.trim());
+        return cells;
+      }
+
+      function findDelimiter(line) {
+        const options = [",", "\t", ";"];
+        return options.reduce((best, delimiter) =>
+          parseDelimitedLine(line, delimiter).length > parseDelimitedLine(line, best).length ? delimiter : best, ",");
+      }
+
+      function normalize(value) {
+        return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      }
+
+      function headerKind(cell) {
+        const text = normalize(cell).replace(/\s/g, "");
+        if (/^(name|fullname|beneficiary|householdhead|person|recipient|applicant)$/.test(text)) return "name";
+        if (/^(age|years|yearsold)$/.test(text)) return "age";
+        if (/^(village|location|address|area|community|ward|union|para)$/.test(text)) return "location";
+        if (/^(notes|details|other|members|householdsize|family|remarks|relationship)$/.test(text)) return "notes";
+        return "";
+      }
+
+      function parseRows(source, text) {
+        const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+        if (!lines.length) return [];
+        const delimiter = findDelimiter(lines[0]);
+        const rows = lines.map(line => parseDelimitedLine(line, delimiter));
+        const firstKinds = rows[0].map(headerKind);
+        const hasHeader = firstKinds.includes("name");
+        const headers = hasHeader ? firstKinds : [];
+        const dataRows = hasHeader ? rows.slice(1) : rows;
+        return dataRows.map(cells => {
+          let name = "";
+          let age = "";
+          let location = "";
+          const notes = [];
+          cells.forEach((cell, index) => {
+            if (!cell) return;
+            const kind = headers[index] || "";
+            if (kind === "name") name = cell;
+            else if (kind === "age") age = cell;
+            else if (kind === "location") location = cell;
+            else if (kind === "notes") notes.push(cell);
+            else if (!hasHeader && index === 0) name = cell;
+            else if (!hasHeader && /^\d{1,3}$/.test(cell) && !age) age = cell;
+            else if (!location) location = cell;
+            else notes.push(cell);
+          });
+          if (!name && cells.length) name = cells[0];
+          return {
+            id: `record-${nextRecordId++}`,
+            source,
+            name: name.trim(),
+            age: age.trim(),
+            location: location.trim(),
+            notes: notes.join(", ").trim()
+          };
+        }).filter(record => record.name);
+      }
+
+      function levenshtein(a, b) {
+        if (!a.length) return b.length;
+        if (!b.length) return a.length;
+        let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+        for (let i = 1; i <= a.length; i += 1) {
+          const current = [i];
+          for (let j = 1; j <= b.length; j += 1) {
+            current[j] = Math.min(current[j - 1] + 1, previous[j] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+          }
+          previous = current;
+        }
+        return previous[b.length];
+      }
+
+      function wordSimilarity(a, b) {
+        if (a === b) return 1;
+        if (!a || !b) return 0;
+        if (a[0] === b[0] && (a.length === 1 || b.length === 1)) return 0.82;
+        return Math.max(0, 1 - levenshtein(a, b) / Math.max(a.length, b.length));
+      }
+
+      function nameSimilarity(left, right) {
+        const ignored = new Set(["md", "mohammad", "muhammad", "mr", "mrs", "ms"]);
+        const a = normalize(left).split(" ").filter(word => word && !ignored.has(word));
+        const b = normalize(right).split(" ").filter(word => word && !ignored.has(word));
+        if (!a.length || !b.length) return 0;
+        const bestMatches = a.map(word => Math.max(...b.map(other => wordSimilarity(word, other))));
+        const reverseMatches = b.map(word => Math.max(...a.map(other => wordSimilarity(word, other))));
+        return (bestMatches.reduce((sum, score) => sum + score, 0) / a.length
+          + reverseMatches.reduce((sum, score) => sum + score, 0) / b.length) / 2;
+      }
+
+      function locationSimilarity(left, right) {
+        const a = normalize(left);
+        const b = normalize(right);
+        if (!a || !b) return null;
+        if (a === b) return 1;
+        const aWords = a.split(" ");
+        const bWords = b.split(" ");
+        if (aWords.some(word => word.length > 2 && bWords.includes(word))) return 0.7;
+        return wordSimilarity(a, b);
+      }
+
+      function pairKey(a, b) {
+        return [a, b].sort().join("|");
+      }
+
+      function confirmedGroups() {
+        const parent = new Map(records.map(record => [record.id, record.id]));
+        function root(id) {
+          let current = id;
+          while (parent.get(current) !== current) current = parent.get(current);
+          return current;
+        }
+        for (const [key, decision] of decisions) {
+          if (decision !== "same") continue;
+          const [a, b] = key.split("|");
+          if (parent.has(a) && parent.has(b)) parent.set(root(b), root(a));
+        }
+        const groups = new Map();
+        records.forEach(record => {
+          const id = root(record.id);
+          if (!groups.has(id)) groups.set(id, []);
+          groups.get(id).push(record);
+        });
+        return groups;
+      }
+
+      function isImpliedSame(a, b) {
+        const groups = confirmedGroups();
+        for (const group of groups.values()) {
+          const ids = new Set(group.map(record => record.id));
+          if (ids.has(a) && ids.has(b)) return true;
+        }
+        return false;
+      }
+
+      function wouldContradictDifferentDecision(a, b) {
+        const mergedIds = new Set();
+        for (const group of confirmedGroups().values()) {
+          const ids = group.map(record => record.id);
+          if (ids.includes(a) || ids.includes(b)) ids.forEach(id => mergedIds.add(id));
+        }
+        for (const [key, decision] of decisions) {
+          if (decision !== "different") continue;
+          const [left, right] = key.split("|");
+          if (mergedIds.has(left) && mergedIds.has(right)) return true;
+        }
+        return false;
+      }
+
+      function getCandidates() {
+        const result = [];
+        for (let i = 0; i < records.length; i += 1) {
+          for (let j = i + 1; j < records.length; j += 1) {
+            const a = records[i];
+            const b = records[j];
+            if (a.source === b.source) continue;
+            const nameScore = nameSimilarity(a.name, b.name);
+            const locationScore = locationSimilarity(a.location, b.location);
+            const ageDifference = a.age && b.age ? Math.abs(Number(a.age) - Number(b.age)) : null;
+            const likelyNameLocation = nameScore >= 0.4 && locationScore !== null && locationScore >= 0.55;
+            const strongName = nameScore >= 0.73;
+            const nameAndAge = nameScore >= 0.58 && ageDifference !== null && ageDifference <= 3;
+            if (!likelyNameLocation && !strongName && !nameAndAge) continue;
+            if (isImpliedSame(a.id, b.id)) continue;
+            const score = nameScore * 0.72 + (locationScore === null ? 0 : locationScore * 0.2)
+              + (ageDifference === null ? 0 : Math.max(0, 1 - ageDifference / 8) * 0.08);
+            result.push({ a, b, nameScore, locationScore, ageDifference, score, key: pairKey(a.id, b.id) });
+          }
+        }
+        return result.sort((a, b) => b.score - a.score);
+      }
+
+      function safeText(value) {
+        return String(value || "").replace(/[&<>"']/g, char => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[char]);
+      }
+
+      function recordDetails(record) {
+        const parts = [];
+        if (record.age) parts.push(`Age ${safeText(record.age)}`);
+        if (record.location) parts.push(safeText(record.location));
+        if (record.notes) parts.push(safeText(record.notes));
+        return parts.length ? parts.join(" · ") : "No age, location, or other details provided";
+      }
+
+      function renderSummary() {
+        const markedSame = [...decisions.values()].filter(value => value === "same").length;
+        const markedDifferent = [...decisions.values()].filter(value => value === "different").length;
+        const undecided = candidates.filter(candidate => !decisions.has(candidate.key)).length;
+        document.getElementById("summary-grid").innerHTML = `
+          <div class="summary-card"><span class="summary-number">${records.length}</span><span class="summary-label">records to review</span></div>
+          <div class="summary-card"><span class="summary-number">${markedSame}</span><span class="summary-label">pairs you marked same</span></div>
+          <div class="summary-card"><span class="summary-number">${undecided}</span><span class="summary-label">suggestions still undecided</span></div>`;
+        document.getElementById("candidate-count").textContent =
+          `${candidates.length} possible cross-list ${candidates.length === 1 ? "match" : "matches"} · ${markedDifferent} marked different`;
+      }
+
+      function renderCandidates() {
+        const list = document.getElementById("candidate-list");
+        if (!candidates.length) {
+          list.innerHTML = '<div class="empty-state">No likely matches were found between different lists. That does not prove all records are different. You can still review your source lists manually.</div>';
+          return;
+        }
+        list.innerHTML = candidates.map(candidate => {
+          const decision = decisions.get(candidate.key);
+          const nameText = `${Math.round(candidate.nameScore * 100)}% name similarity`;
+          const locationText = candidate.locationScore === null ? "Location not recorded on both"
+            : candidate.locationScore >= 0.95 ? "Same location"
+              : candidate.locationScore >= 0.55 ? "Some location words match" : "Locations differ";
+          const ageText = candidate.ageDifference === null ? "Age not recorded on both"
+            : candidate.ageDifference === 0 ? "Same age"
+              : `${candidate.ageDifference} year${candidate.ageDifference === 1 ? "" : "s"} apart`;
+          const locationClass = candidate.locationScore !== null && candidate.locationScore >= 0.95 ? "positive" : "caution";
+          const ageClass = candidate.ageDifference !== null && candidate.ageDifference <= 2 ? "positive" : "";
+          return `<article class="candidate">
+            <div class="candidate-head"><span class="match-label">${decision === "same" ? "✓ You marked: same person" : decision === "different" ? "× You marked: different people" : "Possible match — please review"}</span><span class="source-pair">${safeText(candidate.a.source)} ↔ ${safeText(candidate.b.source)}</span></div>
+            <div class="record-pair">
+              <div class="record"><p class="record-source">${safeText(candidate.a.source)}</p><h3 class="record-name">${safeText(candidate.a.name)}</h3><p class="record-meta">${recordDetails(candidate.a)}</p></div>
+              <div class="record"><p class="record-source">${safeText(candidate.b.source)}</p><h3 class="record-name">${safeText(candidate.b.name)}</h3><p class="record-meta">${recordDetails(candidate.b)}</p></div>
+            </div>
+            <div class="evidence" aria-label="Why these records were suggested"><span class="positive">${nameText}</span><span class="${locationClass}">${locationText}</span><span class="${ageClass}">${ageText}</span><span>Other notes shown for your review only</span></div>
+            <div class="candidate-actions"><button class="decision-button same" type="button" data-choice="same" data-pair="${candidate.key}" aria-pressed="${decision === "same"}">${decision === "same" ? "Undo: same person" : "Same person"}</button><button class="decision-button different" type="button" data-choice="different" data-pair="${candidate.key}" aria-pressed="${decision === "different"}">${decision === "different" ? "Undo: different people" : "Different people"}</button></div>
+          </article>`;
+        }).join("");
+      }
+
+      function renderRoster() {
+        const groups = [...confirmedGroups().values()].sort((a, b) => a[0].id.localeCompare(b[0].id));
+        const list = document.getElementById("roster-list");
+        list.innerHTML = groups.map(group => {
+          const sources = [...new Set(group.map(record => record.source))];
+          const grouped = group.length > 1;
+          const names = group.map(record => `${safeText(record.name)} — ${safeText(record.source)}${record.location ? `, ${safeText(record.location)}` : ""}`).join("<br>");
+          return `<article class="roster-group"><strong>${grouped ? "Confirmed same person" : "Not linked to another record"}${grouped ? ` · ${sources.length} sources` : ""}</strong><p class="roster-members">${names}</p></article>`;
+        }).join("");
+      }
+
+      function renderReview() {
+        document.getElementById("review-section").classList.add("visible");
+        renderSummary();
+        renderCandidates();
+        renderRoster();
+      }
+
+      function readLists() {
+        nextRecordId = 1;
+        records = sourceInfo.flatMap(source => parseRows(source.name, textAreas[source.id].value));
+        return records;
+      }
+
+      document.getElementById("compare-button").addEventListener("click", () => {
+        const status = document.getElementById("input-status");
+        status.textContent = "";
+        records = readLists();
+        const sourceCounts = sourceInfo.map(source => records.filter(record => record.source === source.name).length);
+        if (sourceCounts.some(count => count === 0)) {
+          status.textContent = "Add at least one named record to each of the three lists before comparing.";
+          document.getElementById("review-section").classList.remove("visible");
+          return;
+        }
+        decisions.clear();
+        candidates = getCandidates();
+        renderReview();
+        document.getElementById("review-section").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      document.getElementById("candidate-list").addEventListener("click", event => {
+        const button = event.target.closest("button[data-choice]");
+        if (!button) return;
+        const key = button.dataset.pair;
+        const choice = button.dataset.choice;
+        if (choice === "same" && decisions.get(key) !== "same") {
+          const [a, b] = key.split("|");
+          if (wouldContradictDifferentDecision(a, b)) {
+            document.getElementById("input-status").textContent =
+              "Those records cannot be grouped because you already marked a pair in this group as different. Undo that decision first if you want to change it.";
+            return;
+          }
+        }
+        if (decisions.get(key) === choice) decisions.delete(key);
+        else decisions.set(key, choice);
+        document.getElementById("input-status").textContent = "";
+        renderReview();
+      });
+
+      sourceInfo.forEach(source => {
+        document.getElementById(`file-${source.id}`).addEventListener("change", async event => {
+          const file = event.target.files[0];
+          if (!file) return;
+          try {
+            textAreas[source.id].value = await file.text();
+            fileLabels[source.id].textContent = file.name;
+            document.getElementById("input-status").textContent = "";
+          } catch {
+            document.getElementById("input-status").textContent = `Could not read ${file.name}. Please try another file or paste its contents.`;
+          }
+        });
+      });
+
+      document.getElementById("sample-button").addEventListener("click", () => {
+        textAreas.council.value = "Name, Age, Village\nMD Abdul Karim, 45, Char para";
+        textAreas.survey.value = "Name, Age, Village, Other details\nAbdul Korim Mia, 47, Char para, 5 members";
+        textAreas.partner.value = "Name, Village, Other details\nA. Karim, Char Para, Wife Rahima";
+        sourceInfo.forEach(source => { fileLabels[source.id].textContent = "Example data"; });
+        document.getElementById("input-status").textContent = "Example loaded. Select “Find possible matches” to try it.";
+      });
+
+      document.getElementById("clear-button").addEventListener("click", () => {
+        sourceInfo.forEach(source => {
+          textAreas[source.id].value = "";
+          document.getElementById(`file-${source.id}`).value = "";
+          fileLabels[source.id].textContent = "No file chosen";
+        });
+        records = [];
+        candidates = [];
+        decisions.clear();
+        document.getElementById("input-status").textContent = "";
+        document.getElementById("review-section").classList.remove("visible");
+      });
+
+      function csvCell(value) {
+        const text = String(value ?? "");
+        return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+      }
+
+      document.getElementById("download-button").addEventListener("click", () => {
+        const groups = [...confirmedGroups().values()];
+        const rows = [["Review group", "Review status", "Sources in group", "Name", "Age", "Location", "Other details"]];
+        groups.forEach((group, index) => {
+          const groupId = `Group ${String(index + 1).padStart(3, "0")}`;
+          const status = group.length > 1 ? "Confirmed same person by reviewer" : "Not linked; not confirmed unique";
+          const sources = [...new Set(group.map(record => record.source))].join("; ");
+          group.forEach(record => rows.push([groupId, status, sources, record.name, record.age, record.location, record.notes]));
+        });
+        const csv = rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
+        link.download = "relief-list-reviewed.csv";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 0);
+      });
+    })();
+  </script>
+</body>
+</html>
